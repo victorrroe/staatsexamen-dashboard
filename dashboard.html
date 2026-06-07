@@ -1,0 +1,697 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Staatsexamen Dashboard</title>
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+    :root {
+      --bg:       #f2f1ee;
+      --card:     #ffffff;
+      --accent:   #4a6fa5;
+      --accent2:  #e8eef5;
+      --text:     #2c2c2c;
+      --muted:    #888;
+      --border:   #e0deda;
+      --gruen:    #5cb85c;
+      --gelb:     #f0ad4e;
+      --rot:      #d9534f;
+      --gruen-bg: #edf7ed;
+      --gelb-bg:  #fef8ed;
+      --rot-bg:   #fdecea;
+      --radius:   12px;
+      --shadow:   0 2px 8px rgba(0,0,0,0.07);
+    }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font-size: 15px;
+      line-height: 1.5;
+      min-height: 100vh;
+    }
+
+    /* ── Header ── */
+    header {
+      background: var(--accent);
+      color: #fff;
+      padding: 1rem 1.5rem;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+    header h1 { font-size: 1.2rem; font-weight: 600; letter-spacing: 0.5px; }
+    header .datum { font-size: 0.88rem; opacity: 0.85; }
+
+    /* ── Main grid ── */
+    main {
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: 1.4rem 1rem 2rem;
+      display: grid;
+      gap: 1.2rem;
+      grid-template-columns: 1fr;
+    }
+
+    @media (min-width: 700px) {
+      main { grid-template-columns: 1fr 1fr; }
+      .card-full { grid-column: 1 / -1; }
+    }
+
+    /* ── Card ── */
+    .card {
+      background: var(--card);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.2rem 1.3rem;
+      border: 1px solid var(--border);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      gap: 0.5rem;
+    }
+
+    .card-title {
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.8px;
+      text-transform: uppercase;
+      color: var(--accent);
+    }
+
+    /* ── Shared input/button styles ── */
+    input[type="text"], select {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 0.4rem 0.7rem;
+      font-size: 0.9rem;
+      font-family: inherit;
+      color: var(--text);
+      background: #fff;
+      outline: none;
+      transition: border-color 0.15s;
+    }
+    input[type="text"]:focus, select:focus { border-color: var(--accent); }
+
+    .btn {
+      border: none;
+      border-radius: 8px;
+      padding: 0.4rem 0.85rem;
+      font-size: 0.88rem;
+      font-family: inherit;
+      cursor: pointer;
+      transition: opacity 0.15s, background 0.15s;
+      font-weight: 500;
+    }
+    .btn:hover { opacity: 0.85; }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-ghost {
+      background: transparent;
+      color: var(--muted);
+      padding: 0.2rem 0.45rem;
+      font-size: 1rem;
+    }
+    .btn-ghost:hover { color: var(--rot); }
+
+    /* ── Tagesaufgaben ── */
+    .aufgaben-input-row {
+      display: flex;
+      gap: 0.5rem;
+      margin-bottom: 0.9rem;
+    }
+    .aufgaben-input-row input { flex: 1; }
+
+    .aufgabe-item {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      padding: 0.45rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .aufgabe-item:last-child { border-bottom: none; }
+    .aufgabe-item label {
+      flex: 1;
+      cursor: pointer;
+      font-size: 0.93rem;
+    }
+    .aufgabe-item.erledigt label { text-decoration: line-through; color: var(--muted); }
+    .aufgabe-item input[type="checkbox"] { accent-color: var(--accent); width: 16px; height: 16px; flex-shrink: 0; cursor: pointer; }
+
+    .empty-hint { font-size: 0.85rem; color: var(--muted); text-align: center; padding: 0.8rem 0; }
+
+    /* ── Wochenübersicht ── */
+    .woche-strip {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 0.4rem;
+      text-align: center;
+    }
+    .woche-tag {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.3rem;
+      cursor: pointer;
+    }
+    .woche-label {
+      font-size: 0.72rem;
+      color: var(--muted);
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .woche-kreis {
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
+      border: 2px solid var(--border);
+      background: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--muted);
+      transition: background 0.15s, border-color 0.15s;
+    }
+    .woche-tag.heute .woche-kreis {
+      border-color: var(--accent);
+      color: var(--accent);
+    }
+    .woche-tag.lerntag .woche-kreis {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+    .woche-tag:hover .woche-kreis { border-color: var(--accent); }
+
+    /* ── Rechtsgebiete ── */
+    .rechts-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 1rem;
+    }
+    @media (min-width: 900px) {
+      .rechts-grid { grid-template-columns: repeat(3, 1fr); }
+    }
+
+    .rechts-subject { }
+    .rechts-subject-title {
+      font-size: 0.82rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--text);
+      margin-bottom: 0.6rem;
+    }
+
+    .thema-pill {
+      display: flex;
+      align-items: center;
+      gap: 0.45rem;
+      padding: 0.38rem 0.6rem;
+      border-radius: 8px;
+      margin-bottom: 0.4rem;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: opacity 0.15s;
+      font-size: 0.88rem;
+    }
+    .thema-pill:hover { opacity: 0.85; }
+    .thema-pill .dot {
+      width: 10px; height: 10px;
+      border-radius: 50%;
+      flex-shrink: 0;
+    }
+    .thema-pill .thema-text { flex: 1; }
+    .thema-pill.gruen  { background: var(--gruen-bg); border-color: var(--gruen); }
+    .thema-pill.gruen .dot  { background: var(--gruen); }
+    .thema-pill.gelb   { background: var(--gelb-bg);  border-color: var(--gelb);  }
+    .thema-pill.gelb .dot   { background: var(--gelb); }
+    .thema-pill.rot    { background: var(--rot-bg);   border-color: var(--rot);   }
+    .thema-pill.rot .dot    { background: var(--rot); }
+
+    .rechts-add-row {
+      display: flex;
+      gap: 0.4rem;
+      margin-top: 0.6rem;
+    }
+    .rechts-add-row input { flex: 1; font-size: 0.85rem; padding: 0.3rem 0.6rem; }
+    .rechts-add-row .btn { padding: 0.3rem 0.6rem; font-size: 0.85rem; }
+
+    /* ── Offene Baustellen ── */
+    .baustelle-form {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+      margin-bottom: 1rem;
+    }
+    .baustelle-form input, .baustelle-form select { font-size: 0.88rem; }
+    .baustelle-form .btn { grid-column: 1 / -1; }
+
+    .baustelle-item {
+      display: flex;
+      align-items: flex-start;
+      gap: 0.7rem;
+      padding: 0.6rem 0;
+      border-bottom: 1px solid var(--border);
+    }
+    .baustelle-item:last-child { border-bottom: none; }
+    .baustelle-item.erledigt { opacity: 0.45; }
+    .baustelle-item input[type="checkbox"] {
+      accent-color: var(--accent);
+      width: 16px; height: 16px;
+      flex-shrink: 0;
+      margin-top: 3px;
+      cursor: pointer;
+    }
+    .baustelle-info { flex: 1; }
+    .baustelle-thema { font-size: 0.93rem; font-weight: 500; }
+    .baustelle-meta { font-size: 0.78rem; color: var(--muted); margin-top: 1px; }
+    .prio-badge {
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      padding: 0.15rem 0.5rem;
+      border-radius: 20px;
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+    .prio-hoch   { background: var(--rot-bg);   color: var(--rot);   }
+    .prio-mittel { background: var(--gelb-bg);  color: #b07d00; }
+    .prio-niedrig{ background: var(--gruen-bg); color: #3a7a3a; }
+
+    /* ── Fortschritt ── */
+    .fortschritt-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 0.8rem;
+      text-align: center;
+    }
+    .fort-item {
+      padding: 0.9rem 0.5rem;
+      border-radius: 10px;
+      background: var(--accent2);
+    }
+    .fort-zahl {
+      font-size: 2rem;
+      font-weight: 700;
+      color: var(--accent);
+      line-height: 1;
+    }
+    .fort-item.warn .fort-zahl { color: var(--rot); }
+    .fort-label {
+      font-size: 0.75rem;
+      color: var(--muted);
+      margin-top: 0.3rem;
+      line-height: 1.3;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <h1>Staatsexamen Dashboard</h1>
+  <span class="datum" id="datum-anzeige"></span>
+</header>
+
+<main>
+
+  <!-- 1: Tagesaufgaben -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Tagesaufgaben</span>
+    </div>
+    <div class="aufgaben-input-row">
+      <input type="text" id="aufgabe-input" placeholder="Neue Aufgabe …" maxlength="120">
+      <button class="btn btn-primary" onclick="aufgabeHinzufuegen()">+</button>
+    </div>
+    <div id="aufgaben-liste"></div>
+  </div>
+
+  <!-- 2: Wochenübersicht -->
+  <div class="card">
+    <div class="card-header">
+      <span class="card-title">Wochenübersicht</span>
+    </div>
+    <div class="woche-strip" id="woche-strip"></div>
+  </div>
+
+  <!-- 3: Rechtsgebiete -->
+  <div class="card card-full">
+    <div class="card-header">
+      <span class="card-title">Rechtsgebiete</span>
+      <span style="font-size:0.78rem;color:var(--muted)">Klicken zum Status wechseln</span>
+    </div>
+    <div class="rechts-grid" id="rechts-grid"></div>
+  </div>
+
+  <!-- 4: Offene Baustellen -->
+  <div class="card card-full">
+    <div class="card-header">
+      <span class="card-title">Offene Baustellen</span>
+    </div>
+    <div class="baustelle-form">
+      <input type="text" id="bs-thema" placeholder="Thema" maxlength="100">
+      <select id="bs-gebiet">
+        <option value="Zivilrecht">Zivilrecht</option>
+        <option value="Strafrecht">Strafrecht</option>
+        <option value="Öffentliches Recht">Öffentliches Recht</option>
+      </select>
+      <select id="bs-prio">
+        <option value="hoch">Priorität: Hoch</option>
+        <option value="mittel">Priorität: Mittel</option>
+        <option value="niedrig">Priorität: Niedrig</option>
+      </select>
+      <button class="btn btn-primary" onclick="baustelleHinzufuegen()">Baustelle hinzufügen</button>
+    </div>
+    <div id="baustellen-liste"></div>
+  </div>
+
+  <!-- 5: Fortschritt -->
+  <div class="card card-full">
+    <div class="card-header">
+      <span class="card-title">Fortschritt heute</span>
+    </div>
+    <div class="fortschritt-grid">
+      <div class="fort-item">
+        <div class="fort-zahl" id="fort-aufgaben">0/0</div>
+        <div class="fort-label">Aufgaben<br>erledigt</div>
+      </div>
+      <div class="fort-item" id="fort-baustellen-item">
+        <div class="fort-zahl" id="fort-baustellen">0</div>
+        <div class="fort-label">Offene<br>Baustellen</div>
+      </div>
+      <div class="fort-item" id="fort-rot-item">
+        <div class="fort-zahl" id="fort-rot">0</div>
+        <div class="fort-label">Rote<br>Themen</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ─── State ─────────────────────────────────────────────────────────────────
+
+const PRIO_ORDER = { hoch: 0, mittel: 1, niedrig: 2 };
+const STATUS_CYCLE = { gruen: 'gelb', gelb: 'rot', rot: 'gruen' };
+const TAGE_KURZ = ['Mo', 'Di', 'Mi', 'Do', 'Fr', 'Sa', 'So'];
+
+const DEFAULT_RECHTSGEBIETE = {
+  zivilrecht: [
+    { id: uid(), text: 'BGB AT',          status: 'gelb' },
+    { id: uid(), text: 'Schuldrecht AT',  status: 'gelb' },
+    { id: uid(), text: 'Schuldrecht BT',  status: 'rot'  },
+    { id: uid(), text: 'Sachenrecht',     status: 'rot'  },
+    { id: uid(), text: 'Familienrecht',   status: 'gelb' },
+    { id: uid(), text: 'Erbrecht',        status: 'rot'  },
+  ],
+  strafrecht: [
+    { id: uid(), text: 'StGB AT',  status: 'gruen' },
+    { id: uid(), text: 'StGB BT',  status: 'gelb'  },
+    { id: uid(), text: 'StPO',     status: 'rot'   },
+  ],
+  oeffentlichesRecht: [
+    { id: uid(), text: 'GG / Grundrechte',              status: 'gelb' },
+    { id: uid(), text: 'Staatsorganisationsrecht',      status: 'rot'  },
+    { id: uid(), text: 'Verwaltungsrecht AT',           status: 'rot'  },
+    { id: uid(), text: 'Besonderes Verwaltungsrecht',   status: 'rot'  },
+    { id: uid(), text: 'VwGO',                          status: 'gelb' },
+  ],
+};
+
+let aufgaben       = [];
+let woche          = {};
+let rechtsgebiete  = {};
+let baustellen     = [];
+
+function uid() {
+  return Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+}
+
+function heuteISO() {
+  return new Date().toISOString().slice(0, 10);
+}
+
+// ─── Persistence ───────────────────────────────────────────────────────────
+
+function save() {
+  localStorage.setItem('aufgaben',      JSON.stringify(aufgaben));
+  localStorage.setItem('aufgabenDatum', heuteISO());
+  localStorage.setItem('woche',         JSON.stringify(woche));
+  localStorage.setItem('rechtsgebiete', JSON.stringify(rechtsgebiete));
+  localStorage.setItem('baustellen',    JSON.stringify(baustellen));
+}
+
+function load() {
+  // Aufgaben with daily reset
+  const gespeicherteDatum = localStorage.getItem('aufgabenDatum');
+  aufgaben = JSON.parse(localStorage.getItem('aufgaben') || '[]');
+  if (gespeicherteDatum !== heuteISO()) {
+    aufgaben = aufgaben.map(a => ({ ...a, done: false }));
+  }
+
+  woche         = JSON.parse(localStorage.getItem('woche')         || '{}');
+  rechtsgebiete = JSON.parse(localStorage.getItem('rechtsgebiete') || 'null');
+  baustellen    = JSON.parse(localStorage.getItem('baustellen')    || '[]');
+
+  if (!rechtsgebiete) {
+    rechtsgebiete = JSON.parse(JSON.stringify(DEFAULT_RECHTSGEBIETE));
+  }
+}
+
+// ─── Render ────────────────────────────────────────────────────────────────
+
+function render() {
+  renderDatum();
+  renderAufgaben();
+  renderWoche();
+  renderRechtsgebiete();
+  renderBaustellen();
+  renderFortschritt();
+}
+
+function renderDatum() {
+  const d = new Date();
+  document.getElementById('datum-anzeige').textContent =
+    d.toLocaleDateString('de-DE', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
+}
+
+function renderAufgaben() {
+  const liste = document.getElementById('aufgaben-liste');
+  if (!aufgaben.length) {
+    liste.innerHTML = '<div class="empty-hint">Noch keine Aufgaben — füge welche hinzu.</div>';
+    return;
+  }
+  liste.innerHTML = aufgaben.map(a => `
+    <div class="aufgabe-item ${a.done ? 'erledigt' : ''}">
+      <input type="checkbox" ${a.done ? 'checked' : ''}
+        onchange="aufgabeToggle('${a.id}', this.checked)">
+      <label onclick="aufgabeToggle('${a.id}')">${escHtml(a.text)}</label>
+      <button class="btn btn-ghost" onclick="aufgabeLoeschen('${a.id}')" title="Löschen">×</button>
+    </div>
+  `).join('');
+}
+
+function renderWoche() {
+  const heute = heuteISO();
+  const d = new Date();
+  // Monday of current week (ISO: Mon=1)
+  const tagIndex = (d.getDay() + 6) % 7; // 0=Mon
+  const montagMs = d.getTime() - tagIndex * 86400000;
+
+  const strip = document.getElementById('woche-strip');
+  strip.innerHTML = Array.from({ length: 7 }, (_, i) => {
+    const tagDatum = new Date(montagMs + i * 86400000);
+    const iso      = tagDatum.toISOString().slice(0, 10);
+    const istHeute = iso === heute;
+    const istLern  = !!woche[iso];
+    const klassen  = ['woche-tag', istHeute ? 'heute' : '', istLern ? 'lerntag' : ''].filter(Boolean).join(' ');
+    return `
+      <div class="${klassen}" onclick="wocheToggle('${iso}')" title="${iso}">
+        <span class="woche-label">${TAGE_KURZ[i]}</span>
+        <div class="woche-kreis">${tagDatum.getDate()}</div>
+      </div>`;
+  }).join('');
+}
+
+function renderRechtsgebiete() {
+  const NAMEN = {
+    zivilrecht:        'Zivilrecht',
+    strafrecht:        'Strafrecht',
+    oeffentlichesRecht: 'Öffentliches Recht',
+  };
+  const grid = document.getElementById('rechts-grid');
+  grid.innerHTML = Object.keys(NAMEN).map(key => {
+    const themen = rechtsgebiete[key] || [];
+    return `
+      <div class="rechts-subject">
+        <div class="rechts-subject-title">${NAMEN[key]}</div>
+        ${themen.map(t => `
+          <div class="thema-pill ${t.status}" onclick="themaStatus('${key}','${t.id}')" title="Status wechseln">
+            <div class="dot"></div>
+            <span class="thema-text">${escHtml(t.text)}</span>
+            <button class="btn btn-ghost" style="padding:0 0.2rem;font-size:0.9rem"
+              onclick="event.stopPropagation();themaLoeschen('${key}','${t.id}')" title="Löschen">×</button>
+          </div>`).join('')}
+        <div class="rechts-add-row">
+          <input type="text" id="rechts-input-${key}" placeholder="Thema …" maxlength="80"
+            onkeydown="if(event.key==='Enter') themaHinzufuegen('${key}')">
+          <button class="btn btn-primary" onclick="themaHinzufuegen('${key}')">+</button>
+        </div>
+      </div>`;
+  }).join('');
+}
+
+function renderBaustellen() {
+  const liste = document.getElementById('baustellen-liste');
+  if (!baustellen.length) {
+    liste.innerHTML = '<div class="empty-hint">Keine Baustellen — gut so!</div>';
+    return;
+  }
+
+  const sortiert = [...baustellen].sort((a, b) => {
+    if (a.erledigt !== b.erledigt) return a.erledigt ? 1 : -1;
+    return PRIO_ORDER[a.prioritaet] - PRIO_ORDER[b.prioritaet];
+  });
+
+  liste.innerHTML = sortiert.map(b => `
+    <div class="baustelle-item ${b.erledigt ? 'erledigt' : ''}">
+      <input type="checkbox" ${b.erledigt ? 'checked' : ''}
+        onchange="baustelleToggle('${b.id}', this.checked)">
+      <div class="baustelle-info">
+        <div class="baustelle-thema">${escHtml(b.thema)}</div>
+        <div class="baustelle-meta">${escHtml(b.rechtsgebiet)}</div>
+      </div>
+      <span class="prio-badge prio-${b.prioritaet}">${b.prioritaet}</span>
+      <button class="btn btn-ghost" onclick="baustelleLoeschen('${b.id}')" title="Löschen">×</button>
+    </div>
+  `).join('');
+}
+
+function renderFortschritt() {
+  const erledigt = aufgaben.filter(a => a.done).length;
+  const gesamt   = aufgaben.length;
+  const offeneBs = baustellen.filter(b => !b.erledigt).length;
+  const roteThemen = Object.values(rechtsgebiete)
+    .flat().filter(t => t.status === 'rot').length;
+
+  document.getElementById('fort-aufgaben').textContent = `${erledigt}/${gesamt}`;
+  document.getElementById('fort-baustellen').textContent = offeneBs;
+  document.getElementById('fort-rot').textContent = roteThemen;
+
+  document.getElementById('fort-baustellen-item').classList.toggle('warn', offeneBs > 0);
+  document.getElementById('fort-rot-item').classList.toggle('warn', roteThemen > 0);
+}
+
+// ─── Aufgaben actions ──────────────────────────────────────────────────────
+
+function aufgabeHinzufuegen() {
+  const inp = document.getElementById('aufgabe-input');
+  const text = inp.value.trim();
+  if (!text) return;
+  aufgaben.push({ id: uid(), text, done: false });
+  inp.value = '';
+  save(); render();
+}
+
+function aufgabeToggle(id, forceDone) {
+  aufgaben = aufgaben.map(a => {
+    if (a.id !== id) return a;
+    const done = forceDone !== undefined ? forceDone : !a.done;
+    return { ...a, done };
+  });
+  // Auto-mark today as Lerntag when any task is done
+  if (aufgaben.some(a => a.done)) {
+    woche[heuteISO()] = true;
+  } else if (aufgaben.every(a => !a.done)) {
+    delete woche[heuteISO()];
+  }
+  save(); render();
+}
+
+function aufgabeLoeschen(id) {
+  aufgaben = aufgaben.filter(a => a.id !== id);
+  save(); render();
+}
+
+document.getElementById('aufgabe-input').addEventListener('keydown', e => {
+  if (e.key === 'Enter') aufgabeHinzufuegen();
+});
+
+// ─── Woche actions ─────────────────────────────────────────────────────────
+
+function wocheToggle(iso) {
+  woche[iso] = !woche[iso];
+  if (!woche[iso]) delete woche[iso];
+  save(); render();
+}
+
+// ─── Rechtsgebiete actions ─────────────────────────────────────────────────
+
+function themaHinzufuegen(key) {
+  const inp = document.getElementById(`rechts-input-${key}`);
+  const text = inp.value.trim();
+  if (!text) return;
+  rechtsgebiete[key].push({ id: uid(), text, status: 'gelb' });
+  inp.value = '';
+  save(); render();
+}
+
+function themaStatus(key, id) {
+  rechtsgebiete[key] = rechtsgebiete[key].map(t =>
+    t.id === id ? { ...t, status: STATUS_CYCLE[t.status] } : t
+  );
+  save(); render();
+}
+
+function themaLoeschen(key, id) {
+  rechtsgebiete[key] = rechtsgebiete[key].filter(t => t.id !== id);
+  save(); render();
+}
+
+// ─── Baustellen actions ────────────────────────────────────────────────────
+
+function baustelleHinzufuegen() {
+  const thema = document.getElementById('bs-thema').value.trim();
+  if (!thema) { document.getElementById('bs-thema').focus(); return; }
+  const rechtsgebiet = document.getElementById('bs-gebiet').value;
+  const prioritaet   = document.getElementById('bs-prio').value;
+  baustellen.push({ id: uid(), thema, rechtsgebiet, prioritaet, erledigt: false });
+  document.getElementById('bs-thema').value = '';
+  save(); render();
+}
+
+function baustelleToggle(id, val) {
+  baustellen = baustellen.map(b => b.id === id ? { ...b, erledigt: val } : b);
+  save(); render();
+}
+
+function baustelleLoeschen(id) {
+  baustellen = baustellen.filter(b => b.id !== id);
+  save(); render();
+}
+
+// ─── Utility ───────────────────────────────────────────────────────────────
+
+function escHtml(str) {
+  return str.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── Boot ──────────────────────────────────────────────────────────────────
+
+load();
+render();
+</script>
+</body>
+</html>
